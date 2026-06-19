@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard — Score</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --ink: #0f0e17;
+      --paper: #fffcf5;
+      --cream: #f5f0e8;
+      --warm: #e8ddd0;
+      --accent: #c8410a;
+      --accent2: #1a6b3c;
+      --accent3: #1c4a8a;
+      --muted: #8a8070;
+      --border: #d4cfc5;
+      --shadow: rgba(15, 14, 23, 0.07);
+      --success: #1a6b3c;
+      --error: #c8410a;
+      --warn: #b8860b;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 400;
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse at 90% 10%, rgba(28, 74, 138, 0.04) 0%, transparent 40%),
+        radial-gradient(ellipse at 5% 90%, rgba(26, 107, 60, 0.04) 0%, transparent 40%);
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      opacity: .02;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.1rem 2.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 252, 245, .9);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: .4rem
+    }
+
+    .logo-ai {
+      font-family: 'Geist Mono', monospace;
+      font-size: .7rem;
+      font-weight: 500;
+      background: var(--accent);
+      color: #fff;
+      padding: .15rem .4rem;
+      border-radius: 4px;
+      letter-spacing: .05em
+    }
+
+    .nav-links {
+      display: flex;
+      gap: .25rem;
+      align-items: center
+    }
+
+    .nav-a {
+      padding: .4rem .9rem;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: .88rem;
+      font-weight: 500;
+      color: var(--muted);
+      transition: all .2s
+    }
+
+    .nav-a:hover {
+      background: var(--cream);
+      color: var(--ink)
+    }
+
+    .nav-a.active {
+      background: var(--ink);
+      color: var(--paper)
+    }
+
+    .refresh-btn {
+      padding: .35rem .8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .8rem;
+      font-family: 'Outfit', sans-serif;
+      transition: all .2s;
+    }
+
+    .refresh-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink)
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 3rem 2rem 5rem
+    }
+
+    /* ── HEADER ── */
+    .dash-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 2.5rem;
+      animation: up .5s ease both;
+    }
+
+    .dash-head h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: clamp(2rem, 4vw, 3rem);
+      letter-spacing: -.03em;
+      line-height: 1.1;
+    }
+
+    .dash-head h1 em {
+      font-style: italic;
+      color: var(--accent)
+    }
+
+    .dash-head p {
+      color: var(--muted);
+      font-size: .9rem;
+      margin-top: .3rem;
+      font-weight: 300
+    }
+
+    .last-upd {
+      font-family: 'Geist Mono', monospace;
+      font-size: .75rem;
+      color: var(--muted)
+    }
+
+    /* ── STAT CARDS ── */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+      animation: up .5s .08s ease both;
+    }
+
+    .stat {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.3rem 1.5rem;
+      box-shadow: 0 2px 12px var(--shadow);
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .stat:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 24px var(--shadow)
+    }
+
+    .stat::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px
+    }
+
+    .stat.s1::before {
+      background: var(--accent3)
+    }
+
+    .stat.s2::before {
+      background: var(--accent2)
+    }
+
+    .stat.s3::before {
+      background: var(--warn)
+    }
+
+    .stat.s4::before {
+      background: var(--error)
+    }
+
+    .stat.s5::before {
+      background: var(--accent)
+    }
+
+    .stat-num {
+      font-family: 'Instrument Serif', serif;
+      font-size: 2.4rem;
+      line-height: 1;
+      letter-spacing: -.04em;
+      margin-bottom: .3rem;
+    }
+
+    .stat.s1 .stat-num {
+      color: var(--accent3)
+    }
+
+    .stat.s2 .stat-num {
+      color: var(--accent2)
+    }
+
+    .stat.s3 .stat-num {
+      color: var(--warn)
+    }
+
+    .stat.s4 .stat-num {
+      color: var(--error)
+    }
+
+    .stat.s5 .stat-num {
+      color: var(--accent)
+    }
+
+    .stat-label {
+      font-size: .78rem;
+      color: var(--muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .05em
+    }
+
+    /* ── CHARTS ── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      animation: up .5s .15s ease both;
+    }
+
+    .chart-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 12px var(--shadow);
+    }
+
+    .chart-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1rem;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    .chart-title span {
+      font-family: 'Geist Mono', monospace;
+      font-size: .7rem;
+      background: var(--cream);
+      padding: .15rem .4rem;
+      border-radius: 4px;
+      color: var(--muted)
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 220px
+    }
+
+    /* ── CONFIDENCE + DEPT ── */
+    .side-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      animation: up .5s .2s ease both;
+    }
+
+    .mini-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem;
+      box-shadow: 0 2px 12px var(--shadow);
+    }
+
+    .mini-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: .95rem;
+      margin-bottom: 1rem
+    }
+
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: .6rem
+    }
+
+    .bar-item {
+      display: flex;
+      align-items: center;
+      gap: .7rem;
+      font-size: .82rem
+    }
+
+    .bar-label {
+      width: 80px;
+      color: var(--muted);
+      font-size: .78rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: var(--cream);
+      border-radius: 4px;
+      overflow: hidden
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width .8s ease
+    }
+
+    .bar-count {
+      font-family: 'Geist Mono', monospace;
+      font-size: .75rem;
+      color: var(--muted);
+      min-width: 28px;
+      text-align: right
+    }
+
+    /* ── TABLE ── */
+    .table-section {
+      animation: up .5s .25s ease both
+    }
+
+    .table-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 2px 12px var(--shadow);
+      overflow: hidden
+    }
+
+    .table-top {
+      padding: 1.1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+      flex-wrap: wrap;
+    }
+
+    .table-top-title {
+      font-family: 'Instrument Serif', serif;
+      font-size: 1rem;
+      flex: 1
+    }
+
+    .filter-tabs {
+      display: flex;
+      gap: .3rem
+    }
+
+    .ftab {
+      padding: .3rem .7rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      font-size: .78rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: none;
+      color: var(--muted);
+      transition: all .2s;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .ftab.active,
+    .ftab:hover {
+      border-color: var(--ink);
+      color: var(--ink)
+    }
+
+    .ftab.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink)
+    }
+
+    .search-input {
+      padding: .4rem .8rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-family: 'Geist Mono', monospace;
+      font-size: .78rem;
+      background: var(--cream);
+      color: var(--ink);
+      outline: none;
+      transition: border .2s;
+      width: 200px;
+    }
+
+    .search-input:focus {
+      border-color: var(--ink)
+    }
+
+    .search-input::placeholder {
+      color: var(--muted)
+    }
+
+    .reprocess-btn {
+      padding: .4rem .9rem;
+      border-radius: 8px;
+      border: 1.5px solid rgba(200, 65, 10, .3);
+      color: var(--accent);
+      background: rgba(200, 65, 10, .05);
+      cursor: pointer;
+      font-size: .78rem;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 500;
+      transition: all .2s;
+    }
+
+    .reprocess-btn:hover {
+      background: rgba(200, 65, 10, .12)
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem
+    }
+
+    thead tr {
+      background: var(--cream)
+    }
+
+    th {
+      text-align: left;
+      padding: .7rem 1rem;
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: .75rem 1rem;
+      border-bottom: 1px solid rgba(0, 0, 0, .04);
+      vertical-align: middle
+    }
+
+    tr:last-child td {
+      border-bottom: none
+    }
+
+    tr:hover td {
+      background: rgba(0, 0, 0, .015)
+    }
+
+    .td-file {
+      font-family: 'Geist Mono', monospace;
+      font-size: .74rem;
+      color: var(--muted);
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    .td-name {
+      font-weight: 500
+    }
+
+    .td-roll {
+      font-family: 'Geist Mono', monospace;
+      font-size: .74rem;
+      color: var(--muted)
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: .3rem;
+      padding: .18rem .55rem;
+      border-radius: 4px;
+      font-size: .72rem;
+      font-weight: 600;
+      font-family: 'Geist Mono', monospace;
+    }
+
+    .status-tag::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%
+    }
+
+    .status-tag.processed {
+      background: rgba(26, 107, 60, .08);
+      color: var(--accent2)
+    }
+
+    .status-tag.processed::before {
+      background: var(--accent2)
+    }
+
+    .status-tag.duplicate {
+      background: rgba(184, 134, 11, .08);
+      color: var(--warn)
+    }
+
+    .status-tag.duplicate::before {
+      background: var(--warn)
+    }
+
+    .status-tag.error {
+      background: rgba(200, 65, 10, .08);
+      color: var(--error)
+    }
+
+    .status-tag.error::before {
+      background: var(--error)
+    }
+
+    .cat-chip {
+      padding: .18rem .5rem;
+      border-radius: 4px;
+      font-size: .72rem;
+      background: var(--cream);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-family: 'Geist Mono', monospace;
+    }
+
+    .conf-tag {
+      padding: .15rem .4rem;
+      border-radius: 3px;
+      font-size: .7rem;
+      font-family: 'Geist Mono', monospace;
+    }
+
+    .conf-tag.high {
+      background: rgba(26, 107, 60, .1);
+      color: var(--accent2)
+    }
+
+    .conf-tag.medium {
+      background: rgba(184, 134, 11, .1);
+      color: var(--warn)
+    }
+
+    .conf-tag.low {
+      background: rgba(200, 65, 10, .1);
+      color: var(--error)
+    }
+
+    .table-foot {
+      padding: .8rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: .78rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+
+    .pag {
+      display: flex;
+      gap: .3rem
+    }
+
+    .pbtn {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .78rem;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pbtn:hover,
+    .pbtn.act {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper)
+    }
+
+    .empty-state {
+      padding: 3rem;
+      text-align: center;
+      color: var(--muted)
+    }
+
+    .empty-state .big {
+      font-size: 2.5rem;
+      margin-bottom: .8rem
+    }
+
+    .empty-state a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid var(--accent)
+    }
+
+    .skel {
+      background: linear-gradient(90deg, var(--cream) 25%, var(--warm) 50%, var(--cream) 75%);
+      background-size: 200% 100%;
+      animation: shim 1.4s infinite;
+      border-radius: 5px;
+      height: 14px;
+    }
+
+    @keyframes shim {
+      0% {
+        background-position: 200% 0
+      }
+
+      100% {
+        background-position: -200% 0
+      }
+    }
+
+    @keyframes up {
+      from {
+        opacity: 0;
+        transform: translateY(12px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    @media(max-width:900px) {
+      .stat-grid {
+        grid-template-columns: repeat(3, 1fr)
+      }
+
+      .charts-grid,
+      .side-grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    @media(max-width:600px) {
+      .stat-grid {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .dash-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .5rem
+      }
+
+      nav {
+        padding: 1rem 1.2rem
+      }
+
+      main {
+        padding: 2rem 1rem 4rem
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <nav>
+    <div class="logo">SCORES <span class="logo-ai">AI</span></div>
+    <div class="nav-links">
+      <a href="/upload" class="nav-a">Upload</a>
+      <a href="/dashboard" class="nav-a active">Dashboard</a>
+      <a href="/logs" class="nav-a" target="_blank">Logs</a>
+      <button class="refresh-btn" onclick="loadAll()">↻ Refresh</button>
+    </div>
+  </nav>
+
+  <main>
+    <div class="dash-head">
+      <div>
+        <h1><em>AI</em> Certificate Dashboard</h1>
+        <p>Live overview of processed certificates, student matches &amp; AI confidence</p>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;">
+        <div style="display: flex; gap: 0.5rem;">
+          <a href="/api/download" class="nav-a"
+            style="background:var(--accent); color:var(--paper); display:inline-flex; align-items:center; gap:0.4rem; border:1px solid var(--accent); padding: 0.5rem 1rem;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            Download ZIP
+          </a>
+          <button onclick="resetAll()" class="nav-a"
+            style="background:var(--error); color:var(--paper); display:inline-flex; align-items:center; gap:0.4rem; border:1px solid var(--error); padding: 0.5rem 1rem; cursor:pointer;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            Reset All
+          </button>
+        </div>
+        <div class="last-upd" id="lastUpd">Loading…</div>
+      </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="stat-grid">
+      <div class="stat s1">
+        <div class="stat-num" id="sTotal">—</div>
+        <div class="stat-label">Total Processed</div>
+      </div>
+      <div class="stat s2">
+        <div class="stat-num" id="sStudents">—</div>
+        <div class="stat-label">Students</div>
+      </div>
+      <div class="stat s4">
+        <div class="stat-num" id="sErrors">—</div>
+        <div class="stat-label">Errors</div>
+      </div>
+      <div class="stat s5">
+        <div class="stat-num" id="sTotal2">—</div>
+        <div class="stat-label">All Uploads</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Category Distribution <span id="catProvider"></span></div>
+        <div class="chart-wrap"><canvas id="catChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Status Breakdown</div>
+        <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Side bars -->
+    <div class="side-grid">
+      <div class="mini-card">
+        <div class="mini-title">AI Confidence Distribution</div>
+        <div class="bar-list" id="confBars"></div>
+      </div>
+      <div class="mini-card">
+        <div class="mini-title">By Department</div>
+        <div class="bar-list" id="deptBars"></div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-section">
+      <div class="table-card">
+        <div class="table-top">
+          <div class="table-top-title">Certificate Records</div>
+          <div class="filter-tabs">
+            <button class="ftab active" data-f="">All</button>
+            <button class="ftab" data-f="processed">Processed</button>
+            <button class="ftab" data-f="error">Error</button>
+          </div>
+          <input type="text" class="search-input" id="searchInput" placeholder="🔍 Search…" />
+          <button class="reprocess-btn" onclick="reprocess()">↺ Retry Errors</button>
+        </div>
+
+        <div id="tableWrap">
+          <div class="empty-state">
+            <div class="big">📭</div>No certificates yet. <a href="/upload">Upload some →</a>
+          </div>
+        </div>
+
+        <div class="table-foot">
+          <span id="tableInfo">0 results</span>
+          <div class="pag" id="pag"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let allRows = [], filtered = [], page = 1, perPage = 25;
+    let catChartInst = null, statusChartInst = null;
+    let activeFilter = '', searchQ = '';
+
+    const BAR_COLORS = ['#1c4a8a', '#1a6b3c', '#b8860b', '#c8410a', '#7c3abd', '#c05621', '#2d7a5a', '#884433'];
+
+    async function loadAll() {
+      await loadStats();
+      await loadRows();
+      document.getElementById('lastUpd').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    }
+
+    async function loadStats() {
+      const d = await (await fetch('/api/dashboard')).json();
+
+      document.getElementById('sTotal').textContent = d.processed ?? 0;
+      document.getElementById('sStudents').textContent = d.students ?? 0;
+      document.getElementById('sErrors').textContent = d.errors ?? 0;
+      document.getElementById('sTotal2').textContent = d.total ?? 0;
+      document.getElementById('catProvider').textContent = d.provider?.toUpperCase() || 'AI';
+
+      drawCatChart(d.category_distribution || {});
+      drawStatusChart(d.processed ?? 0, d.errors ?? 0);
+      drawBars('confBars', d.confidence_distribution || {}, ['#1a6b3c', '#b8860b', '#c8410a']);
+      drawBars('deptBars', d.department_distribution || {}, BAR_COLORS);
+    }
+
+    function drawCatChart(dist) {
+      const labels = Object.keys(dist), vals = Object.values(dist);
+      const ctx = document.getElementById('catChart').getContext('2d');
+      if (catChartInst) catChartInst.destroy();
+      catChartInst = new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets: [{ data: vals, backgroundColor: BAR_COLORS.slice(0, labels.length), borderRadius: 6, borderSkipped: false }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#8a8070', font: { family: 'Geist Mono', size: 11 } } },
+            y: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#8a8070', font: { family: 'Geist Mono', size: 11 } }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    function drawStatusChart(proc, errs) {
+      const ctx = document.getElementById('statusChart').getContext('2d');
+      if (statusChartInst) statusChartInst.destroy();
+      statusChartInst = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Processed', 'Error'],
+          datasets: [{ data: [proc, errs], backgroundColor: ['#1a6b3c', '#c8410a'], borderColor: '#fff', borderWidth: 3, hoverOffset: 5 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '62%',
+          plugins: { legend: { position: 'bottom', labels: { color: '#8a8070', padding: 14, font: { family: 'Outfit', size: 12 } } } }
+        }
+      });
+    }
+
+    function drawBars(id, dist, colors) {
+      const el = document.getElementById(id);
+      const entries = Object.entries(dist).sort((a, b) => b[1] - a[1]);
+      const max = entries[0]?.[1] || 1;
+      el.innerHTML = entries.map(([k, v], i) => `
+    <div class="bar-item">
+      <div class="bar-label" title="${k}">${k}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${(v / max * 100).toFixed(1)}%;background:${colors[i % colors.length]}"></div>
+      </div>
+      <div class="bar-count">${v}</div>
+    </div>`).join('') || '<div style="color:var(--muted);font-size:.82rem">No data yet</div>';
+    }
+
+    async function loadRows() {
+      const params = new URLSearchParams();
+      if (activeFilter) params.set('status', activeFilter);
+      if (searchQ) params.set('q', searchQ);
+      params.set('limit', '500');
+      allRows = await (await fetch('/api/results?' + params)).json();
+      filtered = [...allRows];
+      page = 1; renderTable();
+    }
+
+    function renderTable() {
+      const total = filtered.length;
+      const totalPages = Math.ceil(total / perPage) || 1;
+      const start = (page - 1) * perPage;
+      const slice = filtered.slice(start, start + perPage);
+      document.getElementById('tableInfo').textContent = `${total} result${total !== 1 ? 's' : ''}`;
+
+      const wrap = document.getElementById('tableWrap');
+      if (!total) {
+        wrap.innerHTML = `<div class="empty-state"><div class="big">🔍</div>No records match your filter.</div>`;
+        document.getElementById('pag').innerHTML = ''; return;
+      }
+
+      const rows = slice.map(r => `
+    <tr>
+      <td><div class="td-file" title="${r.filename}">${r.filename || '—'}</div></td>
+      <td class="td-name">${r.student_name || '<span style="color:var(--muted)">Unknown</span>'}</td>
+      <td class="td-roll">${r.roll_number || '—'}</td>
+      <td>${r.department || '—'}</td>
+      <td><span class="cat-chip">${r.category || '—'}</span></td>
+      <td style="font-size:.78rem;color:var(--muted)">${r.certificate_type || '—'}</td>
+      <td style="font-size:.78rem;color:var(--muted);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.event_name || ''}">${r.event_name || '—'}</td>
+      <td>${r.organization || '—'}</td>
+      <td><span class="conf-tag ${r.ai_confidence || 'low'}">${r.ai_confidence || '—'}</span></td>
+      <td><span class="status-tag ${r.status}">${r.status}</span></td>
+      <td style="font-family:'Geist Mono',monospace;font-size:.72rem;color:var(--muted)">${(r.created_at || '').slice(0, 16).replace('T', ' ')}</td>
+    </tr>`).join('');
+
+      wrap.innerHTML = `<div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        <th>File</th><th>Student</th><th>Roll No</th><th>Dept</th>
+        <th>Category</th><th>Type</th><th>Event</th><th>Organisation</th>
+        <th>AI Conf.</th><th>Status</th><th>Timestamp</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  </div>`;
+
+      // Pagination
+      const pag = document.getElementById('pag');
+      pag.innerHTML = '';
+      for (let i = 1; i <= Math.min(totalPages, 8); i++) {
+        const b = document.createElement('button');
+        b.className = 'pbtn' + (i === page ? ' act' : '');
+        b.textContent = i;
+        b.onclick = () => { page = i; renderTable() };
+        pag.appendChild(b);
+      }
+    }
+
+    // Filter tabs
+    document.querySelectorAll('.ftab').forEach(t => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('.ftab').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        activeFilter = t.dataset.f;
+        page = 1; loadRows();
+      });
+    });
+
+    // Search
+    document.getElementById('searchInput').addEventListener('input', e => {
+      searchQ = e.target.value;
+      page = 1; loadRows();
+    });
+
+    // Reprocess
+    async function reprocess() {
+      const btn = document.querySelector('.reprocess-btn');
+      btn.textContent = '⏳ Working…'; btn.disabled = true;
+      const r = await fetch('/api/reprocess', { method: 'POST' });
+      const d = await r.json();
+      alert(d.message);
+      btn.textContent = '↺ Retry Errors'; btn.disabled = false;
+      setTimeout(loadAll, 2000);
+    }
+
+    // Init + auto-refresh
+    loadAll();
+    setInterval(loadAll, 30000);
+
+    // Reset All
+    async function resetAll() {
+      if (confirm("Are you sure you want to delete all uploaded files and reset the database? This cannot be undone.")) {
+        const btn = document.querySelector('button[onclick="resetAll()"]');
+        btn.textContent = '⏳ Working…';
+        btn.disabled = true;
+        try {
+          const r = await fetch('/api/reset', { method: 'POST' });
+          if (!r.ok) {
+            throw new Error("Endpoint not found. Did you restart the Python server?");
+          }
+          const d = await r.json();
+          alert(d.message);
+        } catch (e) {
+          alert("Reset failed: " + e.message + "\n\nPlease restart your Python server so the new backend logic can load!");
+        } finally {
+          btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Reset All';
+          btn.disabled = false;
+          loadAll();
+        }
+      }
+    }
+  </script>
+</body>
+
+</html>
